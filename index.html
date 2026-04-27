@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sorting Algorithm Visualizer</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --c1:#6C63FF;--c2:#FF6584;--c3:#43E97B;--c4:#F9A825;
+    --bg:#0f0f13;--bg2:#1a1a22;--bg3:#23232e;
+    --border:#2e2e3a;--text:#f0f0f5;--muted:#888899;
+  }
+  body{
+    font-family:'Syne',sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:24px 16px 48px;
+  }
+  .app{width:100%;max-width:860px}
+  .header{text-align:center;margin-bottom:28px}
+  .header h1{font-size:32px;font-weight:800;letter-spacing:-1px;background:linear-gradient(135deg,#6C63FF,#FF6584);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .header p{font-size:13px;color:var(--muted);margin-top:6px;font-family:'Space Mono',monospace}
+  .algo-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .tab{font-size:13px;font-weight:600;padding:8px 18px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--muted);cursor:pointer;transition:all .2s;font-family:'Syne',sans-serif}
+  .tab:hover{border-color:#6C63FF;color:#6C63FF}
+  .tab.active{background:#6C63FF;color:#fff;border-color:#6C63FF}
+  .canvas-wrap{
+    background:var(--bg2);border:1px solid var(--border);
+    border-radius:14px;height:220px;position:relative;
+    overflow:hidden;display:flex;align-items:flex-end;
+    gap:2px;padding:10px 10px 0;margin-bottom:14px;
+  }
+  .bar{flex:1;border-radius:3px 3px 0 0;transition:height .07s ease,background .07s ease;min-width:3px}
+  .done-msg{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    font-size:14px;font-weight:700;background:var(--bg);
+    border:1px solid #43E97B;color:#43E97B;
+    padding:8px 18px;border-radius:8px;pointer-events:none;
+    opacity:0;transition:opacity .3s;font-family:'Space Mono',monospace;
+  }
+  .done-msg.show{opacity:1}
+  .legend{display:flex;gap:16px;margin-bottom:14px;flex-wrap:wrap}
+  .leg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-family:'Space Mono',monospace}
+  .leg-dot{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+  .controls{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+  .btn{
+    font-size:13px;font-weight:600;padding:9px 20px;border-radius:8px;
+    border:1px solid var(--border);background:var(--bg2);color:var(--text);
+    cursor:pointer;transition:all .2s;font-family:'Syne',sans-serif;
+  }
+  .btn:hover{border-color:#6C63FF;color:#6C63FF}
+  .btn.primary{background:#6C63FF;color:#fff;border-color:#6C63FF}
+  .btn.primary:hover{background:#5a52e8}
+  .slider-wrap{display:flex;align-items:center;gap:8px}
+  .slider-wrap label{font-size:12px;color:var(--muted);white-space:nowrap}
+  .slider-wrap span{font-size:12px;font-family:'Space Mono',monospace;color:var(--muted);min-width:24px}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:4px;background:var(--border);border-radius:2px;outline:none;width:90px;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;background:#6C63FF;cursor:pointer;}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+  .stat{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;text-align:center}
+  .stat-val{font-size:26px;font-weight:800;font-family:'Space Mono',monospace;line-height:1;color:var(--text)}
+  .stat-label{font-size:10px;color:var(--muted);margin-top:5px;font-weight:600;letter-spacing:.8px;text-transform:uppercase}
+  .complexity{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .badge{font-size:11px;font-family:'Space Mono',monospace;padding:5px 12px;border-radius:6px;border:1px solid var(--border);color:var(--muted);background:var(--bg2);}
+  .badge span{color:#6C63FF;font-weight:700}
+  .description{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;font-size:13px;color:var(--muted);line-height:1.7;}
+  .description strong{color:var(--text)}
+  @media(max-width:500px){
+    .header h1{font-size:24px}
+    .stats{grid-template-columns:repeat(3,1fr)}
+    .stat-val{font-size:20px}
+    .canvas-wrap{height:170px}
+    .controls{gap:8px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Sorting Visualizer</h1>
+    <p>// interactive step-by-step algorithm tracer</p>
+  </div>
+  <div class="algo-tabs">
+    <button class="tab active" onclick="setAlgo('bubble',this)">Bubble Sort</button>
+    <button class="tab" onclick="setAlgo('insertion',this)">Insertion Sort</button>
+    <button class="tab" onclick="setAlgo('selection',this)">Selection Sort</button>
+    <button class="tab" onclick="setAlgo('merge',this)">Merge Sort</button>
+  </div>
+  <div style="position:relative">
+    <div class="canvas-wrap" id="canvas"></div>
+    <div class="done-msg" id="doneMsg">✓ Sorted!</div>
+  </div>
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:#6C63FF"></div>Default</div>
+    <div class="leg"><div class="leg-dot" style="background:#FF6584"></div>Comparing</div>
+    <div class="leg"><div class="leg-dot" style="background:#43E97B"></div>Sorted</div>
+    <div class="leg"><div class="leg-dot" style="background:#F9A825"></div>Key / Pivot</div>
+    <div class="leg"><div class="leg-dot" style="background:#60CFFF"></div>Minimum</div>
+  </div>
+  <div class="controls">
+    <button class="btn primary" id="playBtn" onclick="togglePlay()">▶ Sort</button>
+    <button class="btn" onclick="resetArr()">⟳ Shuffle</button>
+    <button class="btn" onclick="stepForward()">Step →</button>
+    <div class="slider-wrap">
+      <label>Size</label>
+      <input type="range" min="10" max="60" value="30" id="sizeSlider" oninput="onSizeChange(this.value)">
+      <span id="sizeVal">30</span>
+    </div>
+    <div class="slider-wrap">
+      <label>Speed</label>
+      <input type="range" min="1" max="5" value="3" id="speedSlider">
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-val" id="cmpCount">0</div><div class="stat-label">Comparisons</div></div>
+    <div class="stat"><div class="stat-val" id="swpCount">0</div><div class="stat-label">Swaps / Writes</div></div>
+    <div class="stat"><div class="stat-val" id="stepCount">0</div><div class="stat-label">Steps</div></div>
+  </div>
+  <div class="complexity" id="complexity"></div>
+  <div class="description" id="description"></div>
+</div>
+<script>
+const ALGOS={
+  bubble:{name:'Bubble Sort',best:'O(n)',worst:'O(n²)',space:'O(1)',stable:'Yes',
+    desc:'<strong>Bubble Sort</strong> repeatedly steps through the list, compares adjacent elements and swaps them if they are in the wrong order. Simple to understand but inefficient for large datasets.',
+    gen:function*(arr){
+      const n=arr.length,sorted=new Set();
+      for(let i=0;i<n-1;i++){let swapped=false;
+        for(let j=0;j<n-i-1;j++){yield{comparing:[j,j+1],sorted:[...sorted],swapped:false};
+          if(arr[j]>arr[j+1]){[arr[j],arr[j+1]]=[arr[j+1],arr[j]];swapped=true;yield{comparing:[j,j+1],sorted:[...sorted],swapped:true};}}
+        sorted.add(n-1-i);if(!swapped)for(let k=0;k<n;k++)sorted.add(k);}
+      sorted.add(0);yield{comparing:[],sorted:[...Array(n).keys()],swapped:false,done:true};}},
+  insertion:{name:'Insertion Sort',best:'O(n)',worst:'O(n²)',space:'O(1)',stable:'Yes',
+    desc:'<strong>Insertion Sort</strong> builds the sorted array one element at a time by inserting each element into its correct position. Very efficient for small or nearly-sorted arrays.',
+    gen:function*(arr){
+      const n=arr.length,sorted=new Set([0]);
+      for(let i=1;i<n;i++){const key=arr[i];let j=i-1;
+        yield{comparing:[i],key:i,sorted:[...sorted],swapped:false};
+        while(j>=0&&arr[j]>key){arr[j+1]=arr[j];yield{comparing:[j,j+1],key:j,sorted:[...sorted],swapped:true};j--;}
+        arr[j+1]=key;sorted.add(i);yield{comparing:[j+1],key:j+1,sorted:[...sorted],swapped:false};}
+      yield{comparing:[],sorted:[...Array(n).keys()],swapped:false,done:true};}},
+  selection:{name:'Selection Sort',best:'O(n²)',worst:'O(n²)',space:'O(1)',stable:'No',
+    desc:'<strong>Selection Sort</strong> repeatedly finds the minimum element from the unsorted region and swaps it to the front. Makes minimum swaps but always O(n²) comparisons.',
+    gen:function*(arr){
+      const n=arr.length,sorted=new Set();
+      for(let i=0;i<n-1;i++){let minIdx=i;
+        yield{comparing:[i],minIdx,sorted:[...sorted],swapped:false};
+        for(let j=i+1;j<n;j++){yield{comparing:[j,minIdx],minIdx,sorted:[...sorted],swapped:false};if(arr[j]<arr[minIdx])minIdx=j;}
+        if(minIdx!==i){[arr[i],arr[minIdx]]=[arr[minIdx],arr[i]];yield{comparing:[i,minIdx],minIdx:i,sorted:[...sorted],swapped:true};}
+        sorted.add(i);}
+      sorted.add(n-1);yield{comparing:[],sorted:[...Array(n).keys()],swapped:false,done:true};}},
+  merge:{name:'Merge Sort',best:'O(n log n)',worst:'O(n log n)',space:'O(n)',stable:'Yes',
+    desc:'<strong>Merge Sort</strong> divides the array in half, recursively sorts each half, then merges them. Guarantees O(n log n) in all cases — the standard for reliable sorting.',
+    gen:function*(arr){
+      const n=arr.length,sorted=new Set(),steps=[];
+      function merge(a,left,mid,right){
+        const L=a.slice(left,mid+1),R=a.slice(mid+1,right+1);let i=0,j=0,k=left;
+        while(i<L.length&&j<R.length){steps.push({comparing:[left+i,mid+1+j],sorted:[],swapped:false});
+          if(L[i]<=R[j]){a[k++]=L[i++];}else{a[k++]=R[j++];}steps.push({comparing:[k-1],sorted:[],swapped:true});}
+        while(i<L.length){a[k++]=L[i++];steps.push({comparing:[k-1],sorted:[],swapped:false});}
+        while(j<R.length){a[k++]=R[j++];steps.push({comparing:[k-1],sorted:[],swapped:false});}
+        for(let x=left;x<=right;x++)sorted.add(x);steps.push({comparing:[],sorted:[...sorted],swapped:false});}
+      function msort(a,l,r){if(l>=r)return;const m=Math.floor((l+r)/2);msort(a,l,m);msort(a,m+1,r);merge(a,l,m,r);}
+      msort(arr,0,n-1);steps.push({comparing:[],sorted:[...Array(n).keys()],swapped:false,done:true});
+      for(const s of steps)yield s;}}
+};
+let arr=[],N=30,algo='bubble',gen=null,playing=false,timer=null;
+let comparisons=0,swaps=0,steps=0,currentState=null;
+function getSpeed(){return[0,600,350,180,80,25][+document.getElementById('speedSlider').value];}
+function makeArr(){N=+document.getElementById('sizeSlider').value;arr=Array.from({length:N},()=>Math.floor(Math.random()*(N-1))+2);}
+function render(state){
+  const c=document.getElementById('canvas');const maxV=Math.max(...arr);const H=c.clientHeight-10;c.innerHTML='';
+  const comparing=new Set(state?state.comparing:[]);const sorted=new Set(state?state.sorted:[]);
+  const minSet=(state&&state.minIdx!==undefined)?new Set([state.minIdx]):new Set();
+  const keySet=(state&&state.key!==undefined)?new Set([state.key]):new Set();
+  arr.forEach((v,i)=>{const d=document.createElement('div');d.className='bar';
+    const h=Math.max(4,Math.round((v/maxV)*(H-8)));d.style.height=h+'px';
+    if(sorted.has(i))d.style.background='#43E97B';
+    else if(comparing.has(i)&&state&&state.swapped)d.style.background='#FF6584';
+    else if(comparing.has(i))d.style.background='#FF6584';
+    else if(minSet.has(i))d.style.background='#60CFFF';
+    else if(keySet.has(i))d.style.background='#F9A825';
+    else d.style.background='#6C63FF';
+    c.appendChild(d);});}
+function updateStats(){document.getElementById('cmpCount').textContent=comparisons;document.getElementById('swpCount').textContent=swaps;document.getElementById('stepCount').textContent=steps;}
+function setAlgo(name,el){
+  algo=name;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');
+  const a=ALGOS[name];
+  document.getElementById('complexity').innerHTML=`<div class="badge">Best <span>${a.best}</span></div><div class="badge">Worst <span>${a.worst}</span></div><div class="badge">Space <span>${a.space}</span></div><div class="badge">Stable <span>${a.stable}</span></div>`;
+  document.getElementById('description').innerHTML=a.desc;resetArr();}
+function resetArr(){stopPlay();makeArr();gen=null;comparisons=0;swaps=0;steps=0;currentState=null;document.getElementById('doneMsg').classList.remove('show');render(null);updateStats();document.getElementById('playBtn').textContent='▶ Sort';}
+function initGen(){if(!gen){const a=[...arr];gen=ALGOS[algo].gen(a);arr=a;}}
+function stepForward(){
+  if(currentState&&currentState.done)return;if(!gen)initGen();
+  const r=gen.next();if(!r.done){const s=r.value;steps++;
+    if(s.comparing&&s.comparing.length>0)comparisons++;if(s.swapped)swaps++;
+    render(s);updateStats();currentState=s;
+    if(s.done){document.getElementById('doneMsg').classList.add('show');stopPlay();}}}
+function togglePlay(){if(playing){stopPlay();return;}if(currentState&&currentState.done){resetArr();return;}playing=true;document.getElementById('playBtn').textContent='⏸ Pause';runStep();}
+function runStep(){if(!playing)return;stepForward();if(currentState&&currentState.done){stopPlay();return;}timer=setTimeout(runStep,getSpeed());}
+function stopPlay(){playing=false;clearTimeout(timer);document.getElementById('playBtn').textContent='▶ Sort';}
+function onSizeChange(v){document.getElementById('sizeVal').textContent=v;resetArr();}
+setAlgo('bubble',document.querySelector('.tab'));
+</script>
+</body>
+</html>
